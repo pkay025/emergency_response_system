@@ -17,7 +17,7 @@ agent_simple(
      units_available(FireTrucks, _, _),
      traffic(_),
      weather(_)],
-    request_backup(all_units)
+    dispatch(fire_truck, Location)
 ):- 
 FireTrucks > 0.
 

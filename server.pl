@@ -56,7 +56,8 @@ handle_run(Request) :-
           ambulance(A,       [nonneg]),
           police(P,          [nonneg]),
           traffic(Traffic,   [oneof([light, moderate, heavy])]),
-          weather(Weather,   [oneof([clear, rainy])])
+          weather(Weather,   [oneof([clear, rainy])]),
+          repeat(Repeat,     [boolean, default(false)])
         ]),
     % Same order as environment.pl: agent_simple matches on position.
     Percepts = [ incident(Type, Severity, Location),
@@ -64,13 +65,25 @@ handle_run(Request) :-
                  traffic(Traffic),
                  weather(Weather) ],
     % agent_model keeps shared state, so handle one request at a time.
-    with_mutex(agents, findall(R, agent_result(Percepts, R), Results)),
+    with_mutex(agents, run_agents(Repeat, Percepts, Results)),
     reply_json_dict(Results).
 
-agent_result(Percepts, _{agent:Agent, action:Action, why:Why}) :-
+% Editing the form starts a fresh incident. Only "Report again"
+% (repeat=true) keeps agent_model's memory from the previous run.
+run_agents(Repeat, Percepts, Results) :-
+    ( Repeat == true -> true ; reset_model ),
+    memory_before(Memory),
+    findall(R, agent_result(Percepts, Memory, R), Results).
+
+memory_before(_{kind:memory, type:Type, location:Location, response:Response}) :-
+    last_seen(Type, Location, Action), !,
+    action_dict(Action, Response).
+memory_before(_{kind:memory}).
+
+agent_result(Percepts, Memory, _{agent:Agent, action:Action, why:Why}) :-
     member(Agent, [agent_simple, agent_model, agent_goal, agent_utility]),
     run_agent(Agent, Percepts, Action),
-    once(explain(Agent, Percepts, Why)).
+    once(explain(Agent, Percepts, Memory, Why)).
 
 % First answer only, as in run_scenario/1.
 run_agent(Agent, Percepts, Dict) :-
@@ -84,17 +97,16 @@ action_dict(Action, _{name:Name, args:Args}) :-
 
 % ----------- Agent reasoning shown in the UI -----------
 
-explain(agent_simple, _, _{kind:rule}).
-explain(agent_model, _, _{kind:memory, type:Type, location:Location}) :-
-    last_seen(Type, Location), !.
-explain(agent_goal, Percepts, _{kind:goal, goal:Goal}) :-
+explain(agent_simple, _, _, _{kind:rule}).
+explain(agent_model, _, Memory, Memory).
+explain(agent_goal, Percepts, _, _{kind:goal, goal:Goal}) :-
     member(Incident, Percepts),
     determine_goal(Incident, Goal), !.
-explain(agent_utility, Percepts, _{kind:scores, scores:Scores}) :-
+explain(agent_utility, Percepts, _, _{kind:scores, scores:Scores}) :-
     possible_actions(Percepts, Actions),
     findall(_{action:Dict, score:Score},
             ( member(Action, Actions),
               once(utility(Percepts, Action, Score)),
               action_dict(Action, Dict) ),
             Scores), !.
-explain(_, _, _{kind:unknown}).
+explain(_, _, _, _{kind:unknown}).

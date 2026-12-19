@@ -51,6 +51,8 @@ button:hover{border-color:var(--accent)}button[aria-pressed=true]{background:var
 <label>Police<input name="police" type="number" min="0" max="99" required></label></fieldset>
 <label>Traffic<select name="traffic"><option value="light">Light<option value="moderate">Moderate<option value="heavy">Heavy</select></label>
 <label>Weather<select name="weather"><option value="clear">Clear<option value="rainy">Rainy</select></label>
+<button type="button" id="again">Report again</button>
+<p class="why">Reports the same incident a second time. Only the model-based agent remembers the first report.</p>
 </form>
 <section>
 <p id="summary" role="status">Loading…</p>
@@ -77,7 +79,7 @@ function phrase({name, args = []}) {
 function reason(why) {
   const box = el('div', 'why');
   if (why.kind === 'rule') box.textContent = 'Uses the first rule that matches the current percepts.';
-  else if (why.kind === 'memory') box.textContent = `Remembers last incident: ${words(why.type)} at ${words(why.location)}.`;
+  else if (why.kind === 'memory') box.textContent = why.type ? `Remembered from the last report: ${words(why.type)} at ${words(why.location)}, response was “${phrase(why.response)}”.` : 'No earlier report of this incident in memory.';
   else if (why.kind === 'goal') box.textContent = `Goal: ${words(why.goal)}.`;
   else if (why.kind === 'scores') {
     box.textContent = 'Utility scores:';
@@ -89,7 +91,7 @@ function reason(why) {
 }
 async function get(url) { const r = await fetch(url); if (!r.ok) throw new Error(r.status); return r.json(); }
 
-async function run() {
+async function run(repeat = false) {
   const id = ++latest;
   const data = Object.fromEntries(new FormData(form));
   for (const b of $('scenarios').children) {
@@ -98,7 +100,7 @@ async function run() {
   }
   if (!form.checkValidity()) { $('cards').replaceChildren(); $('summary').textContent = 'Enter a whole number from 0 to 99 for each unit.'; return; }
   try {
-    const results = await get('/api/run?' + new URLSearchParams(data));
+    const results = await get('/api/run?' + new URLSearchParams({...data, repeat}));
     if (id !== latest) return;
     const n = new Set(results.map(r => JSON.stringify(r.action))).size;
     $('summary').textContent = n === 1 ? 'All four agents agree.' : `The agents chose ${n} different actions.`;
@@ -111,7 +113,8 @@ async function run() {
 }
 function load(s) { for (const k in s) if (form.elements[k]) form.elements[k].value = s[k]; run(); }
 
-form.addEventListener('input', run);
+form.addEventListener('input', () => run());
+$('again').onclick = () => run(true);
 form.addEventListener('submit', e => e.preventDefault());
 get('/api/scenarios').then(list => {
   scenarios = list;
