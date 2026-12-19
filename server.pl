@@ -20,6 +20,7 @@
    asserta(user:file_search_path(ui, UiDir)).
 
 :- http_handler(root(.), http_reply_file(ui('index.html'), []), []).
+:- http_handler(root('favicon.svg'), http_reply_file(ui('favicon.svg'), []), []).
 :- http_handler(root(api/scenarios), handle_scenarios, []).
 :- http_handler(root(api/run), handle_run, []).
 
