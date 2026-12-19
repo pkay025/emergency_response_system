@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Emergency Response System</title>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f3f5f7,#12171c);--panel:light-dark(#fff,#1b2229);--ink:light-dark(#17212b,#e8edf1);--soft:light-dark(#566470,#9dabb7);--line:light-dark(#d5dce2,#33404b);--accent:light-dark(#0b5cad,#75b5f5);--on:light-dark(#fff,#0d1822);
+--dispatch:light-dark(#18703f,#6fce98);--reroute:light-dark(#8f5000,#f0b35f);--backup:light-dark(#b3261e,#ff9a91);--hold:var(--soft)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,"Segoe UI",sans-serif}
+main{max-width:1120px;margin:auto;padding:28px 20px 48px}
+h1{font-size:1.6rem;margin:0}h2{font-size:1.1rem;margin:0 0 14px}h3{font-size:1rem;margin:0}
+p{margin:0}.soft{color:var(--soft)}
+.layout{display:grid;grid-template-columns:320px minmax(0,1fr);gap:28px;margin-top:24px;align-items:start}
+form{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:20px;display:grid;gap:14px}
+form h2{margin:0}
+label{display:grid;gap:4px;font-size:.9rem;font-weight:600}
+select,input{font:inherit;font-weight:400;width:100%;min-width:0;padding:8px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+fieldset{border:0;padding:0;margin:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+legend{font-size:.9rem;font-weight:600;padding:0 0 4px}fieldset label{font-weight:400}
+.scenarios{display:flex;flex-wrap:wrap;gap:8px;margin-top:20px}
+button{font:inherit;font-size:.9rem;padding:7px 14px;border:1px solid var(--line);border-radius:6px;background:var(--panel);color:var(--ink);cursor:pointer}
+button:hover{border-color:var(--accent)}button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--on)}
+.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:14px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:18px;overflow-wrap:anywhere}
+.action{font-size:1.3rem;font-weight:650;line-height:1.3;margin:8px 0 10px}
+.dispatch{color:var(--dispatch)}.reroute{color:var(--reroute)}.request_backup{color:var(--backup)}.hold,.none{color:var(--hold)}
+.why{font-size:.9rem;color:var(--soft)}
+.why ul{margin:4px 0 0;padding:0;list-style:none}.why li{display:flex;justify-content:space-between;gap:12px;font-variant-numeric:tabular-nums}
+#summary{font-size:1.1rem;font-weight:600}
+@media(max-width:800px){.layout{grid-template-columns:1fr}}
+@media(max-width:520px){.cards{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<main>
+<h1>Emergency Response System</h1>
+<p class="soft">Set up an incident and compare how four agents respond.</p>
+<div class="scenarios" id="scenarios" aria-label="Preset scenarios"></div>
+<div class="layout">
+<form id="form">
+<h2>Incident</h2>
+<label>Type<select name="type"><option value="fire">Fire<option value="accident">Accident<option value="robbery">Robbery</select></label>
+<label>Severity<select name="severity"><option value="high">High<option value="medium">Medium<option value="low">Low</select></label>
+<label>Location<select name="location"></select></label>
+<fieldset><legend>Units available</legend>
+<label>Fire<input name="fire" type="number" min="0" max="99" required></label>
+<label>Medical<input name="ambulance" type="number" min="0" max="99" required></label>
+<label>Police<input name="police" type="number" min="0" max="99" required></label></fieldset>
+<label>Traffic<select name="traffic"><option value="light">Light<option value="moderate">Moderate<option value="heavy">Heavy</select></label>
+<label>Weather<select name="weather"><option value="clear">Clear<option value="rainy">Rainy</select></label>
+</form>
+<section>
+<p id="summary" role="status">Loading…</p>
+<div class="cards" id="cards"></div>
+</section>
+</div>
+</main>
+<script>
+const $ = id => document.getElementById(id), form = $('form');
+const NAMES = {agent_simple:'Simple reflex', agent_model:'Model-based', agent_goal:'Goal-based', agent_utility:'Utility-based'};
+const words = s => String(s).replaceAll('_', ' ');
+const cap = s => s[0].toUpperCase() + s.slice(1);
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
+let scenarios = [], latest = 0;
+
+function phrase({name, args = []}) {
+  const [a, b] = args.map(words);
+  if (name === 'dispatch') return `Dispatch ${a} to ${b}`;
+  if (name === 'reroute') return `Reroute ${a} to ${b}`;
+  if (name === 'request_backup') return `Request backup: ${a}`;
+  if (name === 'hold') return 'Hold';
+  return 'No answer';
+}
+function reason(why) {
+  const box = el('div', 'why');
+  if (why.kind === 'rule') box.textContent = 'Uses the first rule that matches the current percepts.';
+  else if (why.kind === 'memory') box.textContent = `Remembers last incident: ${words(why.type)} at ${words(why.location)}.`;
+  else if (why.kind === 'goal') box.textContent = `Goal: ${words(why.goal)}.`;
+  else if (why.kind === 'scores') {
+    box.textContent = 'Utility scores:';
+    const ul = el('ul');
+    for (const s of why.scores) { const li = el('li'); li.append(el('span', '', phrase(s.action)), el('span', '', String(s.score))); ul.append(li); }
+    box.append(ul);
+  }
+  return box;
+}
+async function get(url) { const r = await fetch(url); if (!r.ok) throw new Error(r.status); return r.json(); }
+
+async function run() {
+  const id = ++latest;
+  const data = Object.fromEntries(new FormData(form));
+  for (const b of $('scenarios').children) {
+    const s = scenarios.find(x => x.id === b.dataset.id);
+    b.setAttribute('aria-pressed', Object.keys(data).every(k => String(s[k]) === data[k]));
+  }
+  if (!form.checkValidity()) { $('cards').replaceChildren(); $('summary').textContent = 'Enter a whole number from 0 to 99 for each unit.'; return; }
+  try {
+    const results = await get('/api/run?' + new URLSearchParams(data));
+    if (id !== latest) return;
+    const n = new Set(results.map(r => JSON.stringify(r.action))).size;
+    $('summary').textContent = n === 1 ? 'All four agents agree.' : `The agents chose ${n} different actions.`;
+    $('cards').replaceChildren(...results.map(r => {
+      const c = el('article', 'card');
+      c.append(el('h3', '', NAMES[r.agent]), el('p', 'action ' + r.action.name, phrase(r.action)), reason(r.why));
+      return c;
+    }));
+  } catch { if (id === latest) { $('cards').replaceChildren(); $('summary').textContent = 'Could not reach the Prolog server. Check that swipl server.pl is running.'; } }
+}
+function load(s) { for (const k in s) if (form.elements[k]) form.elements[k].value = s[k]; run(); }
+
+form.addEventListener('input', run);
+form.addEventListener('submit', e => e.preventDefault());
+get('/api/scenarios').then(list => {
+  scenarios = list;
+  for (const l of new Set(list.map(s => s.location))) form.elements.location.append(new Option(cap(words(l)), l));
+  for (const s of list) { const b = el('button', '', `${s.id.toUpperCase()}: ${s.type}, ${words(s.location)}`); b.type = 'button'; b.dataset.id = s.id; b.onclick = () => load(s); $('scenarios').append(b); }
+  load(list[0]);
+}).catch(() => $('summary').textContent = 'Could not load scenarios from the Prolog server.');
+</script>
+</body>
+</html>
