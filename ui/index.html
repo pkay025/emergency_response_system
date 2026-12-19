@@ -5,70 +5,214 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Emergency Response System</title>
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#f3f5f7,#12171c);--panel:light-dark(#fff,#1b2229);--ink:light-dark(#17212b,#e8edf1);--soft:light-dark(#566470,#9dabb7);--line:light-dark(#d5dce2,#33404b);--accent:light-dark(#0b5cad,#75b5f5);--on:light-dark(#fff,#0d1822);
---dispatch:light-dark(#18703f,#6fce98);--reroute:light-dark(#8f5000,#f0b35f);--backup:light-dark(#b3261e,#ff9a91);--hold:var(--soft)}
+:root{
+  color-scheme:light dark;
+  --page:light-dark(#f7f9f5,#131b1a);--ink:light-dark(#16302d,#e6eee9);--soft:light-dark(#50655f,#a0b3ac);
+  --line:light-dark(#cbd6ce,#344540);--field:light-dark(#fff,#1d2927);--pick:light-dark(#16302d,#dbe8e1);--on-pick:light-dark(#fff,#14211f);
+  --land:light-dark(#dfe8db,#22302c);--block:light-dark(#cbd7c9,#2d3d38);--park:light-dark(#b5d3a6,#2b4b35);--water:light-dark(#9fcbdc,#24485a);
+  --road:light-dark(#fff,#4b5d57);--moderate:light-dark(#e9a62f,#c98a1e);--heavy:light-dark(#dc5244,#c9483c);
+  --fire_truck:#c22f27;--ambulance:#0b7672;--police:#3650ad;--all_units:#8f5600;--idle:#5d6d68;
+  --sign:Bahnschrift,"DIN Alternate","Roboto Condensed","Segoe UI",sans-serif}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,"Segoe UI",sans-serif}
-main{max-width:1120px;margin:auto;padding:28px 20px 48px}
-h1{font-size:1.6rem;margin:0}h2{font-size:1.1rem;margin:0 0 14px}h3{font-size:1rem;margin:0}
-p{margin:0}.soft{color:var(--soft)}
-.layout{display:grid;grid-template-columns:320px minmax(0,1fr);gap:28px;margin-top:24px;align-items:start}
-form{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:20px;display:grid;gap:14px}
-form h2{margin:0}
-label{display:grid;gap:4px;font-size:.9rem;font-weight:600}
-select,input{font:inherit;font-weight:400;width:100%;min-width:0;padding:8px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink)}
-:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-fieldset{border:0;padding:0;margin:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
-legend{font-size:.9rem;font-weight:600;padding:0 0 4px}fieldset label{font-weight:400}
-.scenarios{display:flex;flex-wrap:wrap;gap:8px;margin-top:20px}
-button{font:inherit;font-size:.9rem;padding:7px 14px;border:1px solid var(--line);border-radius:6px;background:var(--panel);color:var(--ink);cursor:pointer}
-button:hover{border-color:var(--accent)}button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--on)}
-.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:14px}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:18px;overflow-wrap:anywhere}
-.action{font-size:1.3rem;font-weight:650;line-height:1.3;margin:8px 0 10px}
-.dispatch{color:var(--dispatch)}.reroute{color:var(--reroute)}.request_backup{color:var(--backup)}.hold,.none{color:var(--hold)}
-.why{font-size:.9rem;color:var(--soft)}
-.why ul{margin:4px 0 0;padding:0;list-style:none}.why li{display:flex;justify-content:space-between;gap:12px;font-variant-numeric:tabular-nums}
-#summary{font-size:1.1rem;font-weight:600}
-@media(max-width:800px){.layout{grid-template-columns:1fr}}
-@media(max-width:520px){.cards{grid-template-columns:1fr}}
+body{margin:0;background:var(--page);color:var(--ink);font:15px/1.45 "Segoe UI",system-ui,sans-serif}
+h1,h2,legend,button,.seg,.pin,.act{font-family:var(--sign)}
+h1,h2,p{margin:0}
+button{font-size:1rem;color:inherit;background:none;border:0;cursor:pointer}
+:focus-visible,.seg input:focus-visible+span{outline:3px solid light-dark(#1769c2,#82bcff);outline-offset:2px}
+header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 28px;padding:16px 24px;border-bottom:1px solid var(--line)}
+h1{font-size:1.5rem;font-weight:700;line-height:1.1}
+#scenarios{display:flex;flex-wrap:wrap;gap:4px}
+#scenarios button{padding:7px 12px;border-radius:6px}
+#scenarios button:hover{background:var(--land)}
+#scenarios button[aria-pressed=true]{background:var(--pick);color:var(--on-pick)}
+main{display:grid;grid-template-columns:minmax(0,1fr) 390px;max-width:1500px;margin:auto}
+.left{padding:20px 24px 28px;min-width:0}
+/* map */
+.map{position:relative;aspect-ratio:800/440;max-height:max(300px,calc(100vh - 385px));width:100%;border-radius:12px;overflow:hidden;background:var(--land)}
+.map svg.city{position:absolute;inset:0;width:100%;height:100%}
+.road{fill:none;stroke:var(--road);stroke-width:13;stroke-linecap:round;stroke-linejoin:round;transition:stroke .3s}
+.road.moderate{stroke:var(--moderate)}.road.heavy{stroke:var(--heavy)}
+#route{fill:none;stroke:var(--unit);stroke-width:5;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1 10}
+#rain{opacity:0;transition:opacity .4s}.rainy #rain{opacity:1}
+.pin{position:absolute;transform:translate(-50%,-50%);display:grid;place-items:center;width:44px;height:44px;padding:0}
+.pin i{width:16px;height:16px;border-radius:50%;background:var(--field);border:4px solid var(--ink)}
+.pin:hover i{transform:scale(1.25)}
+.pin b{position:absolute;z-index:1;top:36px;padding:1px 7px;border-radius:4px;background:var(--field);color:var(--ink);font-size:.9rem;font-weight:600;white-space:nowrap}
+.pin svg{display:none;width:26px;fill:#fff}
+.pin[aria-pressed=true]{z-index:2}
+.pin[aria-pressed=true] i{display:none}
+.pin[aria-pressed=true] svg{display:block;position:relative}
+.pin[aria-pressed=true]::before{content:"";position:absolute;inset:0;border-radius:50%;background:#b3211a;border:3px solid #fff}
+.pin[aria-pressed=true]::after{content:"";position:absolute;inset:var(--spread);border-radius:50%;border:3px solid light-dark(#b3211a,#ff8a80);animation:ping 2s ease-out infinite}
+.pin[aria-pressed=true] b{top:46px;background:var(--pick);color:var(--on-pick)}
+@keyframes ping{from{transform:scale(.6);opacity:1}to{transform:scale(1);opacity:0}}
+.station{position:absolute;transform:translate(-50%,20px);padding:1px 7px;border-radius:4px;background:var(--pick);color:var(--on-pick);font:600 .9rem var(--sign)}
+#caption{padding:10px 0 0;min-height:2.4em;color:var(--soft)}
+/* controls */
+form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 28px;margin-top:10px}
+fieldset{border:0;margin:0;padding:0;min-width:0}
+legend{padding:0 0 5px;font-weight:600}
+.seg{display:flex;border:1px solid var(--line);border-radius:8px;background:var(--field);padding:3px}
+.seg label{flex:1;position:relative;cursor:pointer}
+.seg input{position:absolute;inset:0;opacity:0;margin:0;cursor:pointer}
+.seg span{display:block;text-align:center;padding:6px 4px;border-radius:5px}
+.seg label:hover span{background:var(--land)}
+.seg input:checked+span{background:var(--pick);color:var(--on-pick)}
+.units{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.unit{display:flex;align-items:center;gap:8px;min-width:0}
+.unit>svg{width:34px;flex:none}
+.step{display:flex;flex:1;min-width:0;border:1px solid var(--line);border-radius:8px;background:var(--field)}
+.step button{width:32px;height:38px;font-size:1.2rem;flex:none}
+.step input{flex:1;width:100%;min-width:0;border:0;background:none;color:inherit;font:600 1.05rem var(--sign);text-align:center;appearance:textfield;-moz-appearance:textfield}
+.step input::-webkit-inner-spin-button{display:none}
+.wide{grid-column:1/-1}
+/* decisions */
+.board{border-left:1px solid var(--line);padding:20px 24px 28px}
+h2{font-size:1.3rem;line-height:1.2;min-height:2.4em;display:flex;align-items:center}
+.row{display:grid;grid-template-columns:52px minmax(0,1fr);gap:2px 14px;width:100%;text-align:left;padding:14px 12px;border-top:1px solid var(--line);font:inherit}
+.row:hover{background:light-dark(#edf3ea,#1a2523)}
+.row[aria-pressed=true]{background:var(--land)}
+.row>svg{width:52px;grid-row:1/4;align-self:start;margin-top:4px}
+.act{font-size:1.25rem;font-weight:700;line-height:1.2}
+.why{color:var(--soft);font-size:.9rem}
+.score{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 8px;margin-top:5px;font-variant-numeric:tabular-nums}
+.score em{grid-column:1/-1;height:4px;border-radius:2px;background:var(--soft)}
+.score.best{color:var(--ink);font-weight:600}.score.best em{background:var(--ink)}
+#again{margin-top:16px;width:100%;padding:11px;border-radius:8px;background:var(--pick);color:var(--on-pick);font-weight:600}
+#again:hover{opacity:.9}
+.hint{margin-top:8px;color:var(--soft);font-size:.9rem}
+@media(max-width:1020px){main{grid-template-columns:minmax(0,1fr)}.board{border-left:0;border-top:1px solid var(--line)}h2{min-height:0;margin-bottom:12px}}
+@media(max-width:560px){header,.left,.board{padding-left:14px;padding-right:14px}form{grid-template-columns:minmax(0,1fr)}.units{grid-template-columns:1fr}.map{aspect-ratio:800/600;max-height:none}.pin b,.station{font-size:.8rem;padding:0 5px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="fire_truck" viewBox="0 0 52 30"><path fill="#c22f27" d="M2 10h32V6h9l7 9v9H2z"/><path fill="#d8ecf2" d="M37 9h5l4 6h-9z"/><path fill="none" stroke="#8b9995" stroke-width="2" d="M3 4h28M3 8h28M8 4v4M15 4v4M22 4v4M29 4v4"/><path fill="#fff" d="M2 16h32v2H2z"/><circle cx="12" cy="24" r="4.5" fill="#263331"/><circle cx="40" cy="24" r="4.5" fill="#263331"/></symbol>
+  <symbol id="ambulance" viewBox="0 0 52 30"><path fill="#0b7672" d="M4 4h30v3h8l8 9v8H4z"/><path fill="#d8ecf2" d="M37 10h4l5 6h-9z"/><path fill="#fff" d="M17 7h4v4h4v4h-4v4h-4v-4h-4v-4h4z"/><circle cx="13" cy="24" r="4.5" fill="#263331"/><circle cx="40" cy="24" r="4.5" fill="#263331"/></symbol>
+  <symbol id="police" viewBox="0 0 52 30"><path fill="#c22f27" d="M22 3h4v3h-4z"/><path fill="#5f8df0" d="M26 3h4v3h-4z"/><path fill="#3650ad" d="M2 15l9-2 6-7h17l8 7 8 3v8H2z"/><path fill="#d8ecf2" d="M19 8h6v5H15zM28 8h5l5 5H28z"/><path fill="#fff" d="M2 17h48v2H2z"/><circle cx="12" cy="24" r="4.5" fill="#263331"/><circle cx="40" cy="24" r="4.5" fill="#263331"/></symbol>
+  <symbol id="all_units" viewBox="0 0 52 30"><g fill="none" stroke="var(--moderate)" stroke-width="3" stroke-linecap="round"><path d="M18 8a10 10 0 0 0 0 14M34 8a10 10 0 0 1 0 14M11 3a18 18 0 0 0 0 24M41 3a18 18 0 0 1 0 24"/></g><circle cx="26" cy="15" r="5" fill="var(--moderate)"/></symbol>
+  <symbol id="idle" viewBox="0 0 52 30"><path fill="var(--soft)" d="M17 4h6v22h-6zM29 4h6v22h-6z"/></symbol>
+  <symbol id="fire" viewBox="0 0 24 24"><path d="M12 2c1 4 7 6 7 12.500a7 7 0 0 1-14 0c0-3 2-4 2-7 2 1 3 2 3 4 2-2 3-5 2-9.500z"/></symbol>
+  <symbol id="accident" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M12 2 23 21H1zM10.700 8h2.600v6.500h-2.600zM10.700 16h2.600v2.600h-2.600z"/></symbol>
+  <symbol id="robbery" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M6 10V8a6 6 0 0 1 12 0v2h2v11H4V10zM9 10h6V8a3 3 0 0 0-6 0z"/></symbol>
+</svg>
+
+<header><h1>Emergency Response System</h1><nav id="scenarios" aria-label="Preset scenarios"></nav></header>
 <main>
-<h1>Emergency Response System</h1>
-<p class="soft">Set up an incident and compare how four agents respond.</p>
-<div class="scenarios" id="scenarios" aria-label="Preset scenarios"></div>
-<div class="layout">
-<form id="form">
-<h2>Incident</h2>
-<label>Type<select name="type"><option value="fire">Fire<option value="accident">Accident<option value="robbery">Robbery</select></label>
-<label>Severity<select name="severity"><option value="high">High<option value="medium">Medium<option value="low">Low</select></label>
-<label>Location<select name="location"></select></label>
-<fieldset><legend>Units available</legend>
-<label>Fire<input name="fire" type="number" min="0" max="99" required></label>
-<label>Medical<input name="ambulance" type="number" min="0" max="99" required></label>
-<label>Police<input name="police" type="number" min="0" max="99" required></label></fieldset>
-<label>Traffic<select name="traffic"><option value="light">Light<option value="moderate">Moderate<option value="heavy">Heavy</select></label>
-<label>Weather<select name="weather"><option value="clear">Clear<option value="rainy">Rainy</select></label>
-<button type="button" id="again">Report again</button>
-<p class="why">Reports the same incident a second time. Only the model-based agent remembers the first report.</p>
-</form>
-<section>
-<p id="summary" role="status">Loading…</p>
-<div class="cards" id="cards"></div>
-</section>
+<div class="left">
+  <div class="map" id="map">
+    <svg class="city" viewBox="0 0 800 440" preserveAspectRatio="none" aria-hidden="true">
+      <defs><pattern id="drops" width="26" height="34" patternUnits="userSpaceOnUse" patternTransform="rotate(14)"><path d="M6 2v9M19 18v9" stroke="light-dark(#3f7890,#8fc3da)" stroke-width="1.500" stroke-linecap="round" opacity=".6"/></pattern></defs>
+      <g id="blocks"></g>
+      <path id="river" d="M285-10C255 90 320 140 280 235S320 370 285 450" fill="none" stroke="var(--water)" stroke-width="36"/>
+      <g id="roads"></g>
+      <rect id="rain" width="800" height="440" fill="url(#drops)"/>
+      <path id="route"/>
+      <g id="vehicles"></g>
+    </svg>
+    <span class="station" id="station">Station</span>
+  </div>
+  <p id="caption" aria-live="polite"></p>
+  <form id="form">
+    <input type="hidden" name="location">
+    <fieldset><legend>Incident</legend><div class="seg" data-name="type" data-options="fire accident robbery"></div></fieldset>
+    <fieldset><legend>Severity</legend><div class="seg" data-name="severity" data-options="low medium high"></div></fieldset>
+    <fieldset><legend>Traffic</legend><div class="seg" data-name="traffic" data-options="light moderate heavy"></div></fieldset>
+    <fieldset><legend>Weather</legend><div class="seg" data-name="weather" data-options="clear rainy"></div></fieldset>
+    <fieldset class="wide"><legend>Units available</legend><div class="units" id="units"></div></fieldset>
+  </form>
 </div>
+<section class="board">
+  <h2 id="summary" role="status">Loading…</h2>
+  <div id="rows"></div>
+  <button type="button" id="again">Report this incident again</button>
+  <p class="hint">The model-based agent remembers the first report. The others don’t.</p>
+</section>
 </main>
 <script>
 const $ = id => document.getElementById(id), form = $('form');
-const NAMES = {agent_simple:'Simple reflex', agent_model:'Model-based', agent_goal:'Goal-based', agent_utility:'Utility-based'};
+const NAMES = {agent_simple:'Simple reflex agent', agent_model:'Model-based agent', agent_goal:'Goal-based agent', agent_utility:'Utility-based agent'};
 const words = s => String(s).replaceAll('_', ' ');
 const cap = s => s[0].toUpperCase() + s.slice(1);
-const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
-let scenarios = [], latest = 0;
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+const svg = (tag, attrs) => { const e = document.createElementNS('http://www.w3.org/2000/svg', tag); for (const k in attrs) e.setAttribute(k, attrs[k]); return e; };
+const icon = id => { const s = svg('svg', {'aria-hidden': 'true', viewBox: ['fire','accident','robbery'].includes(id) ? '0 0 24 24' : '0 0 52 30'}); s.append(svg('use', {href: '#' + id})); return s; };
 
-function phrase({name, args = []}) {
+// ---------- City map ----------
+// Road junctions, the roads joining them, and two ways to reach each location:
+// the main route, and a detour used when an agent chooses to reroute.
+const N = {A:[150,345], B:[395,362], C:[610,345], D:[135,222], E:[390,212], F:[600,202], G:[170,75], H:[410,70], I:[620,82], J:[722,52], K:[722,235], X:[-40,352]};
+const ROADS = ['XA','AB','BC','AD','DE','EF','DG','GH','HI','BE','EH','CF','FI','IJ','FK','CK'];
+const PLACES = {
+  school:   {at:'G', main:'ADG',    detour:'ABEHG'},
+  downtown: {at:'E', main:'ABE',    detour:'ADE'},
+  mall:     {at:'C', main:'ABC',    detour:'ADEFC'},
+  airport:  {at:'J', main:'ABEHIJ', detour:'ADEFIJ'},
+  highway:  {at:'K', main:'ABCK',   detour:'ADEFK'}};
+const SPARE = 'HIFDB'; // junctions for any new locations added in environment.pl
+const line = nodes => 'M' + [...nodes].map(n => N[n].join(' ')).join('L');
+const edges = nodes => [...nodes].slice(1).map((n, i) => [nodes[i], n].sort().join(''));
+const roadEls = {};
+for (const r of ROADS) $('roads').append(roadEls[[...r].sort().join('')] = svg('path', {class: 'road', d: line(r)}));
+
+const river = $('river'), bank = Array.from({length: 40}, (_, i) => river.getPointAtLength(river.getTotalLength() * i / 39));
+function cell([a, b, c, d], cols, rows, fill) { // corners: top-left, top-right, bottom-left, bottom-right
+  const at = (u, v) => [0, 1].map(k => (1-v)*((1-u)*N[a][k] + u*N[b][k]) + v*((1-u)*N[c][k] + u*N[d][k]));
+  for (let i = 0; i < cols; i++) for (let j = 0; j < rows; j++) {
+    const u = k => .08 + .84 * (i + k) / cols, v = k => .14 + .72 * (j + k) / rows;
+    const p = [at(u(.06), v(.08)), at(u(.9), v(.08)), at(u(.9), v(.88)), at(u(.06), v(.88))];
+    if (fill === 'block' && p.some(q => bank.some(w => Math.hypot(w.x - q[0], w.y - q[1]) < 27))) continue;
+    $('blocks').append(svg('polygon', {points: p.join(' '), fill: `var(--${fill})`}));
+  }
+}
+cell('GHDE', 7, 3, 'block'); cell('DEAB', 7, 3, 'block'); cell('EFBC', 6, 3, 'block'); cell('HIEF', 1, 1, 'park');
+const place = (e, n) => { e.style.left = N[n][0] / 8 + '%'; e.style.top = N[n][1] / 4.4 + '%'; };
+place($('station'), 'A');
+
+let frame = 0;
+function play(action) {
+  cancelAnimationFrame(frame);
+  const [unit] = action.args || [], moving = ['dispatch', 'reroute', 'request_backup'].includes(action.name);
+  const spot = PLACES[form.elements.location.value];
+  const path = action.name === 'dispatch' ? spot.main : action.name === 'reroute' ? spot.detour : 'XA';
+  const fleet = !moving ? [] : unit === 'all_units' ? ['fire_truck', 'ambulance', 'police'] : [unit];
+  const route = $('route');
+  route.setAttribute('d', moving ? line(path) : '');
+  route.style.setProperty('--unit', `light-dark(var(--${unit || 'idle'}), #fff)`);
+  const cars = fleet.map(u => svg('use', {href: '#' + u, width: 52, height: 30}));
+  $('vehicles').replaceChildren(...cars);
+  if (!moving) return;
+  // Keep vehicles readable on small screens, and stop them at the edge of the pin.
+  const px = 800 / $('map').clientWidth, size = Math.min(1.5, Math.max(1, .7 * px));
+  const len = route.getTotalLength(), stop = Math.max(0, len - (action.name === 'request_backup' ? 0 : 24 * px + 26 * size));
+  const time = matchMedia('(prefers-reduced-motion:reduce)').matches ? 0 : 900 + stop * 2.2, start = performance.now();
+  const squash = () => { const r = $('map').getBoundingClientRect(); return (r.width / 800) / (r.height / 440); };
+  (function step(now) {
+    const t = time ? Math.min(1, Math.max(0, (now - start) / time)) : 1, ease = t * t * (3 - 2 * t), sy = squash();
+    cars.forEach((c, i) => {
+      const d = Math.max(0, stop * ease - i * 58 * size), p = route.getPointAtLength(d), q = route.getPointAtLength(Math.max(0, d - 2));
+      const flip = p.x < q.x - .3 ? -1 : 1;
+      c.setAttribute('transform', `translate(${p.x} ${p.y}) scale(${flip * size} ${sy * size}) translate(-26 -22)`);
+    });
+    if (t < 1) frame = requestAnimationFrame(step);
+  })(start);
+}
+function drawMap(data) {
+  const spot = PLACES[data.location], clear = new Set(edges(spot.detour));
+  for (const k in roadEls) roadEls[k].setAttribute('class', 'road');
+  for (const k of edges(spot.main)) if (!clear.has(k)) roadEls[k].classList.add(data.traffic);
+  $('map').classList.toggle('rainy', data.weather === 'rainy');
+  for (const p of $('map').querySelectorAll('.pin')) {
+    const on = p.dataset.loc === data.location;
+    p.setAttribute('aria-pressed', on);
+    p.style.setProperty('--spread', {low: '-10px', medium: '-24px', high: '-42px'}[data.severity]);
+    p.querySelector('use').setAttribute('href', '#' + data.type);
+  }
+}
+
+// ---------- Agent decisions ----------
+function phrase({name, args = []} = {}) {
   const [a, b] = args.map(words);
   if (name === 'dispatch') return `Dispatch ${a} to ${b}`;
   if (name === 'reroute') return `Reroute ${a} to ${b}`;
@@ -77,51 +221,84 @@ function phrase({name, args = []}) {
   return 'No answer';
 }
 function reason(why) {
-  const box = el('div', 'why');
-  if (why.kind === 'rule') box.textContent = 'Uses the first rule that matches the current percepts.';
-  else if (why.kind === 'memory') box.textContent = why.type ? `Remembered from the last report: ${words(why.type)} at ${words(why.location)}, response was “${phrase(why.response)}”.` : 'No earlier report of this incident in memory.';
+  const box = el('span', 'why');
+  if (why.kind === 'rule') box.textContent = 'Took the first rule that matched.';
+  else if (why.kind === 'memory') box.textContent = why.response ? `Remembers its last response: ${phrase(why.response).toLowerCase()}.` : 'Nothing in memory about this incident.';
   else if (why.kind === 'goal') box.textContent = `Goal: ${words(why.goal)}.`;
   else if (why.kind === 'scores') {
-    box.textContent = 'Utility scores:';
-    const ul = el('ul');
-    for (const s of why.scores) { const li = el('li'); li.append(el('span', '', phrase(s.action)), el('span', '', String(s.score))); ul.append(li); }
-    box.append(ul);
+    box.textContent = 'Picked the highest utility score.';
+    const top = Math.max(...why.scores.map(s => s.score));
+    for (const s of why.scores) {
+      const r = el('span', 'score' + (s.score === top ? ' best' : '')), bar = el('em');
+      bar.style.width = Math.max(0, s.score / 180 * 100) + '%';
+      r.append(el('span', '', phrase(s.action)), el('span', '', s.score), bar); box.append(r);
+    }
   }
   return box;
 }
-async function get(url) { const r = await fetch(url); if (!r.ok) throw new Error(r.status); return r.json(); }
+let scenarios = [], results = [], chosen = 'agent_simple', latest = 0;
+function show(agent) {
+  chosen = agent;
+  for (const r of $('rows').children) r.setAttribute('aria-pressed', r.dataset.agent === agent);
+  const {action} = results.find(r => r.agent === agent);
+  const extra = {reroute: ' by the side roads', request_backup: ', arriving at the station', hold: ', so units stay at the station'}[action.name] || '';
+  $('caption').textContent = `On the map: ${NAMES[agent].toLowerCase()}. ${phrase(action)}${extra}.`;
+  play(action);
+}
+function fail(message) { results = []; $('rows').replaceChildren(); $('vehicles').replaceChildren(); $('route').setAttribute('d', ''); $('caption').textContent = ''; $('summary').textContent = message; }
 
+async function get(url) { const r = await fetch(url); if (!r.ok) throw new Error(r.status); return r.json(); }
 async function run(repeat = false) {
-  const id = ++latest;
-  const data = Object.fromEntries(new FormData(form));
+  const id = ++latest, data = Object.fromEntries(new FormData(form));
   for (const b of $('scenarios').children) {
     const s = scenarios.find(x => x.id === b.dataset.id);
     b.setAttribute('aria-pressed', Object.keys(data).every(k => String(s[k]) === data[k]));
   }
-  if (!form.checkValidity()) { $('cards').replaceChildren(); $('summary').textContent = 'Enter a whole number from 0 to 99 for each unit.'; return; }
-  try {
-    const results = await get('/api/run?' + new URLSearchParams({...data, repeat}));
-    if (id !== latest) return;
-    const n = new Set(results.map(r => JSON.stringify(r.action))).size;
-    $('summary').textContent = n === 1 ? 'All four agents agree.' : `The agents chose ${n} different actions.`;
-    $('cards').replaceChildren(...results.map(r => {
-      const c = el('article', 'card');
-      c.append(el('h3', '', NAMES[r.agent]), el('p', 'action ' + r.action.name, phrase(r.action)), reason(r.why));
-      return c;
-    }));
-  } catch { if (id === latest) { $('cards').replaceChildren(); $('summary').textContent = 'Could not reach the Prolog server. Check that swipl server.pl is running.'; } }
+  drawMap(data);
+  if (!form.checkValidity()) return fail('Enter 0 to 99 for each unit.');
+  let list;
+  try { list = await get('/api/run?' + new URLSearchParams({...data, repeat})); }
+  catch { if (id === latest) fail('Can’t reach the Prolog server. Is swipl server.pl running?'); return; }
+  if (id !== latest) return;
+  results = list;
+  const n = new Set(results.map(r => JSON.stringify(r.action))).size;
+  $('summary').textContent = n === 1 ? 'All four agents agree' : `The agents chose ${n} different actions`;
+  $('rows').replaceChildren(...results.map(r => {
+    const b = el('button', 'row'); b.type = 'button'; b.dataset.agent = r.agent; b.onclick = () => show(r.agent);
+    const unit = ['dispatch', 'reroute', 'request_backup'].includes(r.action.name) ? r.action.args[0] : 'idle';
+    b.append(icon(unit), el('span', '', NAMES[r.agent]), el('span', 'act', phrase(r.action)), reason(r.why));
+    return b;
+  }));
+  show(chosen);
 }
 function load(s) { for (const k in s) if (form.elements[k]) form.elements[k].value = s[k]; run(); }
 
+// ---------- Controls ----------
+for (const g of document.querySelectorAll('.seg')) for (const o of g.dataset.options.split(' ')) {
+  const l = el('label'), i = el('input'); i.type = 'radio'; i.name = g.dataset.name; i.value = o;
+  l.append(i, el('span', '', cap(o))); g.append(l);
+}
+for (const [name, unit, label] of [['fire','fire_truck','Fire trucks'], ['ambulance','ambulance','Ambulances'], ['police','police','Police units']]) {
+  const box = el('div', 'unit'), step = el('div', 'step'), i = el('input');
+  Object.assign(i, {type: 'number', name, min: 0, max: 99, required: true}); i.setAttribute('aria-label', label);
+  const btn = (text, verb, by) => { const b = el('button', '', text); b.type = 'button'; b.setAttribute('aria-label', `${verb} ${label.toLowerCase()}`); b.onclick = () => { i.value = Math.min(99, Math.max(0, (+i.value || 0) + by)); run(); }; return b; };
+  step.append(btn('−', 'Fewer', -1), i, btn('+', 'More', 1)); box.append(icon(unit), step); box.title = label; $('units').append(box);
+}
 form.addEventListener('input', () => run());
-$('again').onclick = () => run(true);
 form.addEventListener('submit', e => e.preventDefault());
+$('again').onclick = () => { chosen = 'agent_model'; run(true); };
 get('/api/scenarios').then(list => {
   scenarios = list;
-  for (const l of new Set(list.map(s => s.location))) form.elements.location.append(new Option(cap(words(l)), l));
-  for (const s of list) { const b = el('button', '', `${s.id.toUpperCase()}: ${s.type}, ${words(s.location)}`); b.type = 'button'; b.dataset.id = s.id; b.onclick = () => load(s); $('scenarios').append(b); }
+  let spare = 0;
+  for (const loc of new Set([...Object.keys(PLACES), ...list.map(s => s.location)])) {
+    if (!PLACES[loc]) { const at = SPARE[spare++ % SPARE.length]; PLACES[loc] = {H:{main:'ABEH',detour:'ADGH'}, I:{main:'ABEHI',detour:'ADEFI'}, F:{main:'ABCF',detour:'ADEF'}, D:{main:'AD',detour:'ABED'}, B:{main:'AB',detour:'ADEB'}}[at]; PLACES[loc].at = at; }
+    const p = el('button', 'pin'); p.type = 'button'; p.dataset.loc = loc;
+    p.append(el('i'), icon('fire'), el('b', '', cap(words(loc))));
+    place(p, PLACES[loc].at); p.onclick = () => { form.elements.location.value = loc; run(); }; $('map').append(p);
+  }
+  for (const s of list) { const b = el('button', '', `${s.id.toUpperCase()} ${cap(words(s.location))} ${s.type}`); b.type = 'button'; b.dataset.id = s.id; b.onclick = () => load(s); $('scenarios').append(b); }
   load(list[0]);
-}).catch(() => $('summary').textContent = 'Could not load scenarios from the Prolog server.');
+}).catch(() => fail('Can’t load scenarios. Is swipl server.pl running?'));
 </script>
 </body>
 </html>

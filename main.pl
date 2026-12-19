@@ -3,11 +3,11 @@
 % Emergency Response System
 %==========================
 
-:- consult(scenarios).
-:- consult(agent_simple).
-:- consult(agent_model).
-:- consult(agent_goal).
-:- consult(agent_utility).
+:- consult('environment/scenarios').
+:- consult('agents/agent_simple').
+:- consult('agents/agent_model').
+:- consult('agents/agent_goal').
+:- consult('agents/agent_utility').
 
 run_scenario(Scenario) :-
     scenario(Scenario, Percepts),
